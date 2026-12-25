@@ -6,6 +6,21 @@ it runs.
 
 This page lists what we have proved about real code, and what each proof leaves out.
 
+## kotlinx.serialization: reading protobuf integers
+
+**Claim.** When the protobuf reader in [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) 1.12.0
+finishes reading an ordinary integer, it returns the number encoded in the bytes, cut to 32 bits for `Int` or 64 bits
+for `Long`, and has moved past exactly those bytes.
+
+- **Code:** the library's own source, with only specifications added. A script checks that removing them gives the
+  original files back.
+- **Assumes:** the reader is still inside the message it is reading. A malformed string length can break this; an open
+  [pull request](https://github.com/Kotlin/kotlinx.serialization/pull/3314) adds the missing check.
+- **Not covered:** when reading fails with an exception, field headers, signed (ZigZag) and fixed-width integers, and
+  writing. The proof is about the source compiled for the JVM, not the published binaries.
+- **Tested against mistakes:** we put ten bugs into the code, one at a time, and SnaKt rejected each one.
+- **Check it:** the proof source is not public yet.
+
 ## Array sorting, fully specified
 
 **Claim.** `insertionSort` and `selectionSort` on an `IntArray` leave the array sorted, with the same elements it had
