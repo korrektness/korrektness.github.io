@@ -6,19 +6,25 @@ it runs.
 
 This page lists what we have proved about real code, and what each proof leaves out.
 
-## kotlinx.serialization: reading protobuf integers
+## kotlinx.serialization: writing and reading protobuf integers
 
-**Claim.** When the protobuf reader in [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) 1.12.0
-finishes reading an ordinary integer, it returns the number encoded in the bytes, cut to 32 bits for `Int` or 64 bits
-for `Long`, and has moved past exactly those bytes.
+**Claim.** When [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) 1.12.0 writes an `Int` or
+`Long` in its default protobuf format, the bytes it stores for that number can only be read back as the same number.
+This holds if the reader starts at the first of those bytes and neither step fails.
 
 - **Code:** the library's own source, with only specifications added. A script checks that removing them gives the
   original files back.
-- **Assumes:** the reader is still inside the message it is reading. A malformed string length can break this; an open
+- **How it is proved:** writing and reading are two separate proofs that share one condition on the bytes. The reading
+  proof covers any input, not only what the library wrote: the result is the number encoded in the bytes, cut to 32 or
+  64 bits.
+- **Assumes:** the reader is still inside the message it is reading, the output is smaller than 2<sup>30</sup> bytes, no
+  other thread interferes, and one standard library function (`takeHighestOneBit`) behaves as we specified. A malformed
+  string length can break the first assumption; an open
   [pull request](https://github.com/Kotlin/kotlinx.serialization/pull/3314) adds the missing check.
-- **Not covered:** when reading fails with an exception, field headers, signed (ZigZag) and fixed-width integers, and
-  writing. The proof is about the source compiled for the JVM, not the published binaries.
-- **Tested against mistakes:** we put ten bugs into the code, one at a time, and SnaKt rejected each one.
+- **Not covered:** whole messages, field headers, signed (ZigZag) and fixed-width integers, and whether writing or
+  reading fails with an exception. The proof is about the source compiled for the JVM, not the published binaries.
+- **Tested against mistakes:** we put 22 bugs into the functions that store and read these numbers, one at a time, and
+  SnaKt rejected each one.
 - **Check it:** the proof source is not public yet.
 
 ## Array sorting, fully specified
