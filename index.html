@@ -1,38 +1,33 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Korrektness</title>
-<meta name="description" content="Proving compiler analyses sound, and Kotlin functions correct">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Formal verification for Kotlin: Chartreux and Jormungandr.">
 <link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/hints.js" defer=""></script>
 </head>
 <body>
-<div class="page">
-<nav aria-label="Site">
-<a class="brand" href="/">Korrektness</a>
-
-</nav>
 <main>
-<h1>Prove the analysis. Or prove the function.</h1>
-<p class="lede">Two projects, two different claims: <strong>a compiler analysis is sound</strong>, or <strong>your Kotlin function meets its contract</strong>.</p>
-<div class="entries">
-<a class="entry" href="/chartreux/">
-<p class="kicker">Prove a compiler analysis sound</p>
-<h2>Chartreux</h2>
-<p class="question">Can a saved null check be trusted after its variable changes?</p>
-<p>A Lean framework for dataflow analyses that are proved against a language’s semantics.</p>
-<span class="go">Follow the null check →</span>
-</a>
-<a class="entry" href="/jormungandr/">
-<p class="kicker">Prove a Kotlin function meets its contract</p>
-<h2>Jormungandr</h2>
-<p class="question">Does a withdrawal remove exactly the requested amount?</p>
-<p>A Kotlin compiler plugin that checks functions against specifications written in Kotlin.</p>
-<span class="go">Open the contract →</span>
-</a>
-</div>
+<article>
+
+<h1>Korrektness</h1>
+
+<p>We work on formal verification for Kotlin.</p>
+
+<h2><a href="/chartreux/">Chartreux</a></h2>
+
+<p>Chartreux is a <button type="button" aria-describedby="gloss-1" aria-expanded="false">Lean</button> framework for verifying <button type="button" aria-describedby="gloss-2" aria-expanded="false">dataflow analyses</button>. We’ve used it to study Kotlin’s <button type="button" aria-describedby="gloss-3" aria-expanded="false">smart casts</button>, which let us use an <code>Int?</code> as an <code>Int</code> when the compiler can tell that the value isn’t null.</p>
+
+<h2><a href="/jormungandr/">Jormungandr</a></h2>
+
+<p>Jormungandr is a Kotlin compiler plugin for verifying functions against their contracts. You can specify what a function returns, which objects it may change and when it may throw, all in Kotlin.</p>
+</article>
 </main>
-</div>
+<aside id="gloss-1" role="tooltip" hidden="">A programming language and proof assistant. Lean checks the proofs we write in it.</aside>
+<aside id="gloss-2" role="tooltip" hidden="">Analyses that track what we know about a program’s state at each point in the program.</aside>
+<aside id="gloss-3" role="tooltip" hidden="">Kotlin can use a value as a more specific type when the compiler can prove it has that type.</aside>
 </body>
 </html>

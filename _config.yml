@@ -1,2 +1,2 @@
 title: Korrektness
-description: Proving compiler analyses sound, and Kotlin functions correct
+description: "Formal verification for Kotlin: Chartreux and Jormungandr."

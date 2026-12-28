@@ -1,59 +1,58 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jormungandr · Korrektness</title>
-<meta name="description" content="A Kotlin compiler plugin that proves functions correct against their specifications">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Jormungandr is a compiler plugin for verifying Kotlin functions against contracts written in Kotlin.">
 <link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/hints.js" defer=""></script>
 </head>
 <body>
-<div class="page">
-<nav aria-label="Site">
-<a class="brand" href="/">Korrektness</a>
-<a href="/chartreux/">Chartreux →</a>
-</nav>
 <main>
-<p class="kicker">Prove a Kotlin function meets its contract</p>
-<h1>Does a withdrawal remove exactly the requested amount?</h1>
-<div class="answer"><p><strong>Yes, for every allowed call:</strong> the amount must be non-negative and no larger than the balance. The postcondition then says the balance falls by exactly that amount.</p></div>
-<pre><code>import org.jetbrains.kotlin
-    .formver.plugin.*
+<nav><a href="/">← Korrektness</a></nav>
+<article>
 
-class Account(var balance: Int)
+<h1>Jormungandr</h1>
 
-fun withdraw(
-    account: @Unique @Borrowed Account,
-    amount: Int,
-) {
-    preconditions {
-        0 &lt;= amount &amp;&amp;
-            amount &lt;= account.balance
-    }
-    postconditions&lt;Unit&gt; {
-        account.balance ==
-            old(account.balance) - amount
-    }
-    account.balance -= amount
+<p><a href="https://github.com/korrektness/jormungandr">Jormungandr</a> is the AI-developed fork of <a href="https://github.com/JetBrains/SnaKt">SnaKt</a>, a compiler plugin for formal verification. You write a function’s contract in Kotlin, and Jormungandr checks that the implementation satisfies it for every permitted input.</p>
+
+<p>Suppose we want to prove that withdrawing money can’t leave an account overdrawn. We could require <code>balance &gt;= 0</code> on return, but then even <code>balance = 0</code> would verify. We’d rather specify exactly how much money comes out of the account:</p>
+
+<pre><code><span class="keyword">class</span> Account(<span class="keyword">var</span> balance: <span class="type">Int</span>) {
+	<button type="button" aria-describedby="gloss-3" aria-expanded="false"><span class="type">@Unique</span> <span class="type">@Borrowed</span></button>
+	<span class="keyword">fun</span> <span class="type">withdraw</span>(amount: <span class="type">Int</span>) {
+		<button type="button" aria-describedby="gloss-4" aria-expanded="false">preconditions</button> {
+			<span class="number">0</span> &lt;= amount
+			amount &lt;= balance
+		}
+		<button type="button" aria-describedby="gloss-5" aria-expanded="false">postconditions&lt;<span class="type">Unit</span>&gt;</button> {
+			balance ==
+				<button type="button" aria-describedby="gloss-6" aria-expanded="false">old(balance)</button> - amount
+		}
+		balance -= amount
+	}
 }</code></pre>
-<p><code>@Unique @Borrowed</code> lends the function exclusive access to the account and hands it back when the call ends.</p>
 
-<h2>What does <code>old</code> mean?</h2>
-<p><code>old(account.balance)</code> is the balance as it was when the function was entered. <code>account.balance</code> in the postcondition is the balance on exit. With a starting balance of 100 and an amount of 30, the contract requires 70 at the end.</p>
+<p>The caller has to show that the amount is non-negative and doesn’t exceed the balance. Given these two preconditions, Jormungandr proves that <code>withdraw</code> deducts exactly the amount requested. In the postcondition, <code>old(balance)</code> refers to the balance on entry and <code>balance</code> to the balance on normal return.</p>
 
-<h2>What does a failed proof mean?</h2>
-<p>Suppose the body subtracted <code>amount&nbsp;+&nbsp;1</code>. The postcondition could not be established, and Jormungandr would report a compilation error.</p>
-<p>A failed proof means the verifier <strong>could not show that the obligation holds</strong>. By itself it is not a counterexample: the code may be wrong, or the specification may not say enough for the proof to go through.</p>
+<p>With this contract, replacing <code>balance -= amount</code> with <code>balance = 0</code> gives a compilation error.</p>
 
-<h2>Behind the proof</h2>
-<p><a href="https://github.com/korrektness/jormungandr">Jormungandr</a> is a fork of <a href="https://github.com/JetBrains/SnaKt">SnaKt</a>. It translates each function to <a href="https://www.pm.inf.ethz.ch/research/viper.html">Viper</a>. It is under development and does not support all of Kotlin; a function using an unsupported construct is skipped with a warning.</p>
-<ul class="links">
-<li><a href="https://github.com/korrektness/jormungandr/blob/main/SPECIFICATIONS.md">Writing specifications</a></li>
-<li><a href="https://github.com/korrektness/jormungandr/blob/main/docs/soundness.md">Soundness and trust</a>: what a successful proof assumes</li>
-<li><a href="https://github.com/korrektness/jormungandr/blob/main/docs/adoption.md">Using it in an existing project</a></li>
-<li><a href="https://github.com/korrektness/jormungandr#running-the-plugin">Running the plugin</a></li>
-</ul>
+<details>
+<summary>How does Jormungandr check the contract?</summary>
+<p>Jormungandr translates each function and its contract to <a href="https://www.pm.inf.ethz.ch/research/viper.html">Viper</a>, which combines <button type="button" aria-describedby="gloss-1" aria-expanded="false">separation logic</button> with <button type="button" aria-describedby="gloss-2" aria-expanded="false">SMT solving</button>. When checking code that calls <code>withdraw</code>, the verifier uses its contract rather than verifying <code>withdraw</code> again.</p>
+<p>A failed proof doesn’t necessarily mean the code is wrong. For example, if the only thing we knew about <code>withdraw</code> was that it left the balance non-negative, we couldn’t prove that withdrawing 10 from an account with 100 leaves 90.</p>
+</details>
+
+<p>The documentation covers <a href="https://github.com/korrektness/jormungandr#running-the-plugin">how to run the plugin</a>, <a href="https://github.com/korrektness/jormungandr/blob/main/SPECIFICATIONS.md">which Kotlin features it supports</a> and <a href="https://github.com/korrektness/jormungandr/blob/main/docs/soundness.md">what a proof assumes</a>.</p>
+</article>
 </main>
-</div>
+<aside id="gloss-1" role="tooltip" hidden="">A logic for reasoning about which parts of memory a function can read or change, even if several references point to the same object.</aside>
+<aside id="gloss-2" role="tooltip" hidden="">Checking whether conditions can hold at the same time, using rules for types such as integers and arrays. SMT stands for satisfiability modulo theories.</aside>
+<aside id="gloss-3" role="tooltip" hidden="">The caller lends the function exclusive access to this account for the duration of the call.</aside>
+<aside id="gloss-4" role="tooltip" hidden="">What the caller must establish before the call. Both conditions must hold.</aside>
+<aside id="gloss-5" role="tooltip" hidden="">What the function guarantees on normal return. Unit is the return type of withdraw.</aside>
+<aside id="gloss-6" role="tooltip" hidden="">The value of balance on entry to withdraw.</aside>
 </body>
 </html>
