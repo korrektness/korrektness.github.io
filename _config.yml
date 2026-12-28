@@ -1,3 +1,2 @@
-title: SnaKt results
-description: What the SnaKt verifier has proved about Kotlin code
-theme: jekyll-theme-primer
+title: Korrektness
+description: Proving compiler analyses sound, and Kotlin functions correct

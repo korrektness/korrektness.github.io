@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jormungandr · Korrektness</title>
+<meta name="description" content="A Kotlin compiler plugin that proves functions correct against their specifications">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<div class="page">
+<nav aria-label="Site">
+<a class="brand" href="/">Korrektness</a>
+<a href="/chartreux/">Chartreux →</a>
+</nav>
+<main>
+<p class="kicker">Prove a Kotlin function meets its contract</p>
+<h1>Does a withdrawal remove exactly the requested amount?</h1>
+<div class="answer"><p><strong>Yes, for every allowed call:</strong> the amount must be non-negative and no larger than the balance. The postcondition then says the balance falls by exactly that amount.</p></div>
+<pre><code>import org.jetbrains.kotlin
+    .formver.plugin.*
+
+class Account(var balance: Int)
+
+fun withdraw(
+    account: @Unique @Borrowed Account,
+    amount: Int,
+) {
+    preconditions {
+        0 &lt;= amount &amp;&amp;
+            amount &lt;= account.balance
+    }
+    postconditions&lt;Unit&gt; {
+        account.balance ==
+            old(account.balance) - amount
+    }
+    account.balance -= amount
+}</code></pre>
+<p><code>@Unique @Borrowed</code> lends the function exclusive access to the account and hands it back when the call ends.</p>
+
+<h2>What does <code>old</code> mean?</h2>
+<p><code>old(account.balance)</code> is the balance as it was when the function was entered. <code>account.balance</code> in the postcondition is the balance on exit. With a starting balance of 100 and an amount of 30, the contract requires 70 at the end.</p>
+
+<h2>What does a failed proof mean?</h2>
+<p>Suppose the body subtracted <code>amount&nbsp;+&nbsp;1</code>. The postcondition could not be established, and Jormungandr would report a compilation error.</p>
+<p>A failed proof means the verifier <strong>could not show that the obligation holds</strong>. By itself it is not a counterexample: the code may be wrong, or the specification may not say enough for the proof to go through.</p>
+
+<h2>Behind the proof</h2>
+<p><a href="https://github.com/korrektness/jormungandr">Jormungandr</a> is a fork of <a href="https://github.com/JetBrains/SnaKt">SnaKt</a>. It translates each function to <a href="https://www.pm.inf.ethz.ch/research/viper.html">Viper</a>. It is under development and does not support all of Kotlin; a function using an unsupported construct is skipped with a warning.</p>
+<ul class="links">
+<li><a href="https://github.com/korrektness/jormungandr/blob/main/SPECIFICATIONS.md">Writing specifications</a></li>
+<li><a href="https://github.com/korrektness/jormungandr/blob/main/docs/soundness.md">Soundness and trust</a>: what a successful proof assumes</li>
+<li><a href="https://github.com/korrektness/jormungandr/blob/main/docs/adoption.md">Using it in an existing project</a></li>
+<li><a href="https://github.com/korrektness/jormungandr#running-the-plugin">Running the plugin</a></li>
+</ul>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chartreux · Korrektness</title>
+<meta name="description" content="Dataflow analyses on control flow graphs, verified in Lean">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<div class="page">
+<nav aria-label="Site">
+<a class="brand" href="/">Korrektness</a>
+<a href="/jormungandr/">Jormungandr →</a>
+</nav>
+<main>
+<p class="kicker">Prove a compiler analysis sound</p>
+<h1>Can a saved null check be trusted after its variable changes?</h1>
+<div class="answer"><p><strong>No.</strong> <code>ok</code> records something about the value <code>p</code> had when it was checked. Once <code>p</code> is reassigned, the analysis must forget that link.</p></div>
+<pre><code>var p: Int? = 1
+val ok = p != null
+p = null
+if (ok) {
+    // stale check!
+    val q = p + 1
+}</code></pre>
+<ol class="ledger" aria-label="What the analysis knows after each step">
+<li><code>var p: Int? = 1</code><span><code>p</code> is not null.</span></li>
+<li><code>val ok = p != null</code><span>If <code>ok</code> is true, <code>p</code> is not null.</span></li>
+<li><code>p = null</code><span><code>p</code> may be null. <span class="stale">What <code>ok</code> implied is discarded.</span></span></li>
+<li><code>if (ok)</code><span>Entering the branch says nothing new about <code>p</code>, so <code>p&nbsp;+&nbsp;1</code> is rejected.</span></li>
+</ol>
+
+<h2>From one example to every execution</h2>
+<p><a href="https://github.com/korrektness/chartreux">Chartreux</a> is a Lean framework for specifying and verifying dataflow analyses on control flow graphs. It includes a verified implementation of Kildall’s algorithm, which propagates facts through the graph until they stop changing. An analysis supplies its facts, its transfer rules and a proof that each program step preserves what the facts mean.</p>
+<p>The result is a statement about all reachable states: at every program point, the computed fact correctly describes the running program.</p>
+
+<h2>Duke: the model behind the example</h2>
+<p>Duke is a small language based on a minimal subset of Kotlin, with a nullability analysis lifted from the Kotlin compiler. The code above is written in Kotlin style. Duke’s analysis is deliberately cautious here: any assignment discards all saved implications, including ones that are still true.</p>
+<p>The proof covers this model and its analysis. It is <strong>not a verification of the Kotlin compiler</strong>.</p>
+
+<h2>Read the proof</h2>
+<ul class="links">
+<li><a href="https://github.com/korrektness/chartreux/blob/main/Chartreux/Duke/Analyses/Nullability.lean">Duke nullability analysis</a>, ending in <code>reachable_correct</code></li>
+<li><a href="https://github.com/korrektness/chartreux/blob/main/Chartreux/Analysis/Generic.lean">The generic soundness argument</a></li>
+<li><a href="https://github.com/korrektness/chartreux/blob/main/Chartreux/Analysis/WorklistProofs.lean">The worklist algorithm’s proofs</a></li>
+<li><a href="https://github.com/korrektness/chartreux/blob/main/Chartreux/Duke/Examples/Nullability.lean">A Duke example program</a></li>
+</ul>
+</main>
+</div>
+</body>
+</html>
